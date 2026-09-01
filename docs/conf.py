@@ -20,10 +20,17 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
     "sphinx.ext.intersphinx",
+    "sphinxcontrib.icon",
     "sphinx_design",
     "autoapi.extension",
+    "jupyter_sphinx",
+    "myst_nb",
 ]
-exclude_patterns = ["**.ipynb_checkpoints"]
+exclude_patterns = [
+    "**.ipynb_checkpoints",
+    "usage/plot/map-featurecollection.ipynb",
+    "usage/plot/map-image.ipynb",
+]
 templates_path = ["_template"]
 
 # -- Options for HTML output ---------------------------------------------------
@@ -62,12 +69,17 @@ html_context = {
     "doc_path": "docs",
 }
 html_css_files = ["custom.css"]
+html_js_files = ["custom-icon.js", "bokeh-responsive.js"]
 
 # -- Options for autosummary/autodoc output ------------------------------------
 autodoc_typehints = "description"
 autoapi_dirs = ["../ipygee"]
 autoapi_python_class_content = "init"
 autoapi_member_order = "groupwise"
+
+# -- Options for MyST notebooks ------------------------------------------------
+nb_execution_mode = "force"
+nb_execution_timeout = 120
 
 # -- Options for intersphinx output --------------------------------------------
 intersphinx_mapping = {}

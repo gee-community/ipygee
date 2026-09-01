@@ -23,6 +23,7 @@ requires-python = ">=3.8"
 dependencies = [
   "deprecated>=1.2.14",
   "earthengine-api",
+  "geetools",
   "ipyvuetify",
   "natsort",
   "sidecar",
@@ -60,6 +61,8 @@ doc = [
   "sphinx-design",
   "sphinx-autoapi",
   "jupyter-sphinx",
+  "myst-nb",
+  "sphinx-icon",
   "httplib2",
 ]
 

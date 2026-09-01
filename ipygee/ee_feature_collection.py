@@ -171,24 +171,28 @@ class FeatureCollectionAccessor:
             .. jupyter-execute::
 
                 import ee, ipygee
+                from bokeh.plotting import figure
                 from geetools.utils import initialize_documentation
-                from matplotlib import pyplot as plt
 
                 initialize_documentation()
-
-                # start a plot object from matplotlib library
-                fig, ax = plt.subplots(figsize=(10, 5))
-                ax.set_title('Histogram of Precipitation in July')
-                ax.set_xlabel('Precipitation (mm)')
-
 
                 # build the histogram of the precipitation band for the month of july in the PRISM dataset
                 normClim = ee.ImageCollection('OREGONSTATE/PRISM/Norm81m').toBands()
                 region = ee.Geometry.Rectangle(-123.41, 40.43, -116.38, 45.14)
                 climSamp = normClim.sample(region, 5000)
-                climSamp.ipygee.plot_hist("07_ppt", ax=ax, bins=20)
-
-                fig.show()
+                chart = figure(
+                    width=800,
+                    height=400,
+                    title="Histogram of Precipitation in July",
+                    x_axis_label="Precipitation (mm)",
+                )
+                climSamp.bokeh.plot_hist(
+                    property="07_ppt",
+                    label="Precipitation",
+                    figure=chart,
+                    bins=20,
+                )
+                chart
         """
         # gather the data from parameters
         properties, labels = ee.List([property]), ee.List([label])
