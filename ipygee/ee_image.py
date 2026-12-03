@@ -4,11 +4,19 @@ from __future__ import annotations
 
 import ee
 import geetools  # noqa: F401
+import numpy as np
+import xarray
 from bokeh import plotting
+from bokeh.models import ColorBar, LinearColorMapper
 from geetools.accessors import register_class_accessor
 from matplotlib import pyplot as plt
 from matplotlib.colors import to_hex
+from pyproj import CRS
+from shapely.geometry import shape
+from xee import helpers
+from xee.ext import REQUEST_BYTE_LIMIT
 
+from .ee_feature_collection import FeatureCollectionAccessor
 from .plotting import plot_data
 
 
@@ -19,6 +27,102 @@ class ImageAccessor:
     def __init__(self, obj: ee.Image):
         """Initialize the Image class."""
         self._obj = obj
+
+    def plot(
+        self,
+        bands: list[str],
+        region: ee.Geometry,
+        figure: plotting.figure | None = None,
+        fc: ee.FeatureCollection | None = None,
+        cmap: str = "viridis",
+        crs: str = "EPSG:4326",
+        scale: float = 0.0001,
+        color: str = "k",
+        min_value: float | None = None,
+        max_value: float | None = None,
+    ) -> plotting.figure:
+        """Plot an image on an interactive Bokeh figure.
+
+        Like ``ee.Image.geetools.plot``, this client-side method downloads a
+        raster grid through Xee and Xarray. Use a small region or coarse scale
+        to limit the number of pixels downloaded.
+
+        Args:
+            bands: One band for pseudo-color or three bands in RGB order.
+            region: Geometry whose bounds define the raster extent.
+            figure: Existing Bokeh figure, or None to create one.
+            fc: Optional feature collection drawn as outlines over the raster.
+            cmap: Matplotlib colormap for single-band images.
+            crs: Coordinate reference system of the raster and outlines.
+            scale: Pixel size in units of the requested CRS.
+            color: Outline color, using Matplotlib color notation.
+            min_value: Lower display limit, inferred from finite pixels if None.
+            max_value: Upper display limit, inferred from finite pixels if None.
+
+        Returns:
+            The Bokeh figure containing the image.
+        """
+        if len(bands) not in (1, 3):
+            raise ValueError("Specify one band for pseudo-color or three bands for RGB")
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("scale must be a positive finite number")
+        grid = helpers.fit_geometry(
+            geometry=shape(region.bounds().getInfo()),
+            grid_crs=crs,
+            grid_scale=(scale, -scale),
+        )
+        with xarray.open_dataset(
+            ee.ImageCollection([self._obj.select(bands)]),
+            engine="ee",
+            request_byte_limit=REQUEST_BYTE_LIMIT,
+            **grid,
+        ) as dataset:
+            arrays = [np.asarray(dataset[band][0, :, :].values, dtype=float) for band in bands]
+        x_scale, _, x_origin, _, y_scale, y_origin = grid["crs_transform"]
+        width, height = grid["shape_2d"]
+        extent = dict(
+            x=x_origin,
+            y=y_origin + y_scale * height,
+            dw=x_scale * width,
+            dh=-y_scale * height,
+        )
+        if figure is None:
+            figure = plotting.figure(match_aspect=True, tools="pan,wheel_zoom,box_zoom,reset,save")
+        geographic = CRS(crs).is_geographic
+        figure.xaxis.axis_label = "Longitude" if geographic else "Easting"
+        figure.yaxis.axis_label = "Latitude" if geographic else "Northing"
+        if geographic:
+            latitude = y_origin + y_scale * height / 2
+            figure.aspect_scale = 1 / np.cos(np.deg2rad(latitude))
+        pixels = np.dstack(arrays)
+        finite = pixels[np.isfinite(pixels)]
+        if finite.size == 0:
+            raise ValueError("No finite pixels found in the requested region")
+        lower = float(finite.min()) if min_value is None else min_value
+        upper = float(finite.max()) if max_value is None else max_value
+        if not np.isfinite(lower) or not np.isfinite(upper) or upper < lower:
+            raise ValueError("Display limits must be finite and max_value >= min_value")
+        if len(bands) == 1:
+            palette = [to_hex(plt.get_cmap(cmap)(value)) for value in np.linspace(0, 1, 256)]
+            mapper = LinearColorMapper(palette=palette, low=lower, high=upper)
+            figure.image(image=[np.flipud(arrays[0])], color_mapper=mapper, **extent)
+            figure.add_layout(ColorBar(color_mapper=mapper, title=bands[0]), "right")
+        else:
+            valid = np.isfinite(pixels).all(axis=2)
+            normalized = np.clip((pixels - lower) / (upper - lower or 1), 0, 1)
+            rgba = np.zeros((*pixels.shape[:2], 4), dtype=np.uint8)
+            rgba[:, :, :3] = (np.nan_to_num(normalized) * 255).astype(np.uint8)
+            rgba[:, :, 3] = valid.astype(np.uint8) * 255
+            packed = (
+                rgba[:, :, 0].astype(np.uint32)
+                | (rgba[:, :, 1].astype(np.uint32) << 8)
+                | (rgba[:, :, 2].astype(np.uint32) << 16)
+                | (rgba[:, :, 3].astype(np.uint32) << 24)
+            )
+            figure.image_rgba(image=[np.flipud(packed)], **extent)
+        if fc is not None:
+            FeatureCollectionAccessor(fc).plot(figure=figure, boundaries=True, crs=crs, color=color)
+        return figure
 
     def plot_by_regions(
         self,

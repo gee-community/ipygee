@@ -45,9 +45,10 @@ def docs(session):
     """Build the documentation."""
     build = session.posargs.pop() if session.posargs else "html"
     session.install("--reinstall", ".[doc]")
-    dst, warn = f"docs/_build/{build}", "warnings.txt"
-    session.run("sphinx-build", "-v", "-b", build, "docs", dst, "-w", warn)
-    session.run("python", "tests/check_warnings.py")
+    destination = f"docs/_build/{build}"
+    warnings = f"{destination}/warnings.txt"
+    session.run("sphinx-build", "-v", "-b", build, "docs", destination, "-w", warnings)
+    session.run("python", "tests/check_warnings.py", warnings)
 
 
 @nox.session(name="mypy", reuse_venv=True, venv_backend="uv")
