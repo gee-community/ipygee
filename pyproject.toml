@@ -23,10 +23,11 @@ requires-python = ">=3.8"
 dependencies = [
   "deprecated>=1.2.14",
   "earthengine-api",
+  "ipyleaflet>=0.18",
   "ipyvuetify",
   "natsort",
+  "pyproj",
   "sidecar",
-  "geemap[core]",
   "bokeh",
   "jupyter_bokeh",
 ]
@@ -46,6 +47,10 @@ content-type = "text/x-rst"
 Homepage = "https://github.com/gee-community/ipygee"
 
 [project.optional-dependencies]
+map-raster = [
+  "localtileserver>=1.0.0",
+  "rasterio",
+]
 test = [
   "pytest",
   "pytest-cov",
