@@ -26,11 +26,7 @@ extensions = [
     "jupyter_sphinx",
     "myst_nb",
 ]
-exclude_patterns = [
-    "**.ipynb_checkpoints",
-    "usage/plot/map-featurecollection.ipynb",
-    "usage/plot/map-image.ipynb",
-]
+exclude_patterns = ["**.ipynb_checkpoints"]
 templates_path = ["_template"]
 
 # -- Options for HTML output ---------------------------------------------------

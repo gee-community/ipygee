@@ -10,6 +10,8 @@ Plotting
    plot-featurecollection
    plot-image
    plot-imagecollection
+   map-featurecollection
+   map-image
 
 .. grid:: 1 2 3 3
 
@@ -33,6 +35,20 @@ Plotting
          :link: plot-imagecollection.html
 
          Explore time series by date, day of year, or season.
+
+   .. grid-item::
+
+      .. card:: :icon:`fa-solid fa-map` FeatureCollection map
+         :link: map-featurecollection.html
+
+         Display feature geometries or color them by a property on an interactive map.
+
+   .. grid-item::
+
+      .. card:: :icon:`fa-solid fa-image` Image map
+         :link: map-image.html
+
+         Display a pseudo-color or RGB image and optionally overlay feature boundaries.
 
 Getting started
 ---------------

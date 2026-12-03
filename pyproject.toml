@@ -28,8 +28,12 @@ dependencies = [
   "natsort",
   "sidecar",
   "geemap[core]",
+  "geopandas",
   "bokeh",
   "jupyter_bokeh",
+  "pyproj",
+  "xarray",
+  "xee",
 ]
 
 [[project.authors]]

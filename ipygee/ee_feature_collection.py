@@ -4,10 +4,19 @@ from __future__ import annotations
 
 import ee
 import geetools  # noqa: F401
+import geopandas as gpd
 import numpy as np
 from bokeh import plotting
+from bokeh.models import (
+    CategoricalColorMapper,
+    ColorBar,
+    GeoJSONDataSource,
+    HoverTool,
+    LinearColorMapper,
+)
 from geetools.accessors import register_class_accessor
 from matplotlib import pyplot as plt
+from matplotlib.colors import to_hex
 
 from .plotting import plot_data
 
@@ -19,6 +28,88 @@ class FeatureCollectionAccessor:
     def __init__(self, obj: ee.FeatureCollection):
         """Initialize the FeatureCollectionAccessor class."""
         self._obj = obj
+
+    def plot(
+        self,
+        figure: plotting.figure | None = None,
+        property: str = "",
+        crs: str = "EPSG:4326",
+        cmap: str = "viridis",
+        boundaries: bool = False,
+        color: str = "k",
+    ) -> plotting.figure:
+        """Plot the feature collection on an interactive Bokeh map.
+
+        This client-side method downloads the collection and reprojects it with
+        GeoPandas, following ``ee.FeatureCollection.geetools.plot``.
+
+        Args:
+            figure: Existing Bokeh figure, or None to create one.
+            property: Property used to color features. Defaults to the first
+                alphabetically sorted non-system property, then system properties.
+            crs: Coordinate reference system of the map.
+            cmap: Matplotlib colormap used for property values.
+            boundaries: Draw only the feature boundaries.
+            color: Boundary color, using Matplotlib color notation.
+
+        Returns:
+            The Bokeh figure containing the map.
+        """
+        data = self._obj.getInfo()
+        frame = gpd.GeoDataFrame.from_features(data["features"]).set_crs(4326).to_crs(crs)
+        if not property and not boundaries:
+            names = list(data["features"][0]["properties"])
+            names.sort(key=lambda name: (name.startswith("system:"), name))
+            property = names[0]
+        if figure is None:
+            figure = plotting.figure(
+                match_aspect=True, tools="pan,wheel_zoom,box_zoom,reset,save"
+            )
+        projected = not frame.crs.is_geographic
+        figure.xaxis.axis_label = "Easting" if projected else "Longitude"
+        figure.yaxis.axis_label = "Northing" if projected else "Latitude"
+        mapper = None
+        if not boundaries:
+            values = frame[property]
+            palette = [to_hex(plt.get_cmap(cmap)(value)) for value in np.linspace(0, 1, 256)]
+            if values.dtype.kind in "iuf":
+                mapper = LinearColorMapper(palette=palette, low=values.min(), high=values.max())
+            else:
+                frame[property] = values.astype(str)
+                mapper = CategoricalColorMapper(
+                    palette=palette, factors=sorted(frame[property].unique())
+                )
+        source = GeoJSONDataSource(geojson=frame.to_json())
+        fill_color = {"field": property, "transform": mapper} if mapper else to_hex(color)
+        renderers = []
+        for geometry_type, glyph in (
+            ("Polygon", "patches"),
+            ("LineString", "multi_line"),
+            ("Point", "scatter"),
+        ):
+            subset = frame[frame.geom_type.isin([geometry_type, f"Multi{geometry_type}"])]
+            if subset.empty:
+                continue
+            geometry_source = source if len(subset) == len(frame) else GeoJSONDataSource(
+                geojson=subset.to_json()
+            )
+            if glyph == "multi_line":
+                renderer = figure.multi_line(
+                    "xs", "ys", source=geometry_source,
+                    line_color=to_hex(color) if boundaries else fill_color,
+                )
+            else:
+                coordinates = ("x", "y") if glyph == "scatter" else ("xs", "ys")
+                renderer = getattr(figure, glyph)(
+                    *coordinates, source=geometry_source, fill_color=fill_color,
+                    fill_alpha=0 if boundaries else 1, line_color=to_hex(color),
+                )
+            renderers.append(renderer)
+        if property and not boundaries:
+            figure.add_tools(HoverTool(tooltips=[(property, "@{" + property + "}")], renderers=renderers))
+        if isinstance(mapper, LinearColorMapper):
+            figure.add_layout(ColorBar(color_mapper=mapper, title=property), "right")
+        return figure
 
     def plot_by_features(
         self,
