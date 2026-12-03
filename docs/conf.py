@@ -26,7 +26,7 @@ extensions = [
     "jupyter_sphinx",
     "myst_nb",
 ]
-exclude_patterns = ["**.ipynb_checkpoints"]
+exclude_patterns = ["**.ipynb_checkpoints", "_build/**"]
 templates_path = ["_template"]
 
 # -- Options for HTML output ---------------------------------------------------

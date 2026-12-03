@@ -6,10 +6,12 @@ import ee
 import geetools  # noqa: F401
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 from bokeh import plotting
 from bokeh.models import (
     CategoricalColorMapper,
     ColorBar,
+    ColumnDataSource,
     GeoJSONDataSource,
     HoverTool,
     LinearColorMapper,
@@ -57,6 +59,15 @@ class FeatureCollectionAccessor:
         """
         data = self._obj.getInfo()
         frame = gpd.GeoDataFrame.from_features(data["features"]).set_crs(4326).to_crs(crs)
+        multi_points = frame.geom_type == "MultiPoint"
+        if multi_points.any():
+            frame = gpd.GeoDataFrame(
+                pd.concat(
+                    [frame.loc[~multi_points], frame.loc[multi_points].explode(index_parts=False)]
+                ),
+                geometry=frame.geometry.name,
+                crs=frame.crs,
+            )
         if not property and not boundaries:
             names = list(data["features"][0]["properties"])
             names.sort(key=lambda name: (name.startswith("system:"), name))
@@ -77,20 +88,36 @@ class FeatureCollectionAccessor:
                 mapper = CategoricalColorMapper(
                     palette=palette, factors=sorted(frame[property].unique())
                 )
-        source = GeoJSONDataSource(geojson=frame.to_json())
         fill_color = {"field": property, "transform": mapper} if mapper else to_hex(color)
         renderers = []
-        for geometry_type, glyph in (
-            ("Polygon", "patches"),
-            ("LineString", "multi_line"),
-            ("Point", "scatter"),
-        ):
+        polygon_subset = frame[frame.geom_type.isin(["Polygon", "MultiPolygon"])]
+        if not polygon_subset.empty:
+            polygon_xs, polygon_ys = [], []
+            for geometry in polygon_subset.geometry:
+                polygons = list(geometry.geoms) if geometry.geom_type == "MultiPolygon" else [geometry]
+                feature_xs, feature_ys = [], []
+                for polygon in polygons:
+                    rings = [polygon.exterior, *polygon.interiors]
+                    feature_xs.append([[point[0] for point in ring.coords] for ring in rings])
+                    feature_ys.append([[point[1] for point in ring.coords] for ring in rings])
+                polygon_xs.append(feature_xs)
+                polygon_ys.append(feature_ys)
+            polygon_data = polygon_subset.drop(columns=polygon_subset.geometry.name).to_dict("list")
+            polygon_data.update(xs=polygon_xs, ys=polygon_ys)
+            renderer = figure.multi_polygons(
+                "xs",
+                "ys",
+                source=ColumnDataSource(polygon_data),
+                fill_color=fill_color,
+                fill_alpha=0 if boundaries else 1,
+                line_color=to_hex(color),
+            )
+            renderers.append(renderer)
+        for geometry_type, glyph in (("LineString", "multi_line"), ("Point", "scatter")):
             subset = frame[frame.geom_type.isin([geometry_type, f"Multi{geometry_type}"])]
             if subset.empty:
                 continue
-            geometry_source = (
-                source if len(subset) == len(frame) else GeoJSONDataSource(geojson=subset.to_json())
-            )
+            geometry_source = GeoJSONDataSource(geojson=subset.to_json())
             if glyph == "multi_line":
                 renderer = figure.multi_line(
                     "xs",
@@ -306,7 +333,7 @@ class FeatureCollectionAccessor:
 
         color = color or plt.get_cmap("tab10").colors[0]
         y, x = np.histogram(list(data[labels[0]].values()), **kwargs)
-        figure.vbar(x=x, top=y, width=0.9, color=color)
+        figure.quad(left=x[:-1], right=x[1:], top=y, bottom=0, color=color)
 
         # customize the layout of the axis
         figure.xaxis.axis_label = labels[0]

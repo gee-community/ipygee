@@ -1,5 +1,6 @@
 """Offline tests for geetools-style image maps."""
 
+from contextlib import ExitStack
 from unittest.mock import patch
 
 import numpy as np
@@ -34,11 +35,10 @@ def raster():
         {band: (("time", "height", "width"), values.copy()) for band in ["red", "green", "blue"]}
     )
     grid = {"crs_transform": (1, 0, 0, 0, -1, 2), "shape_2d": (3, 2)}
-    with (
-        patch("ipygee.ee_image.helpers.fit_geometry", return_value=grid),
-        patch("ipygee.ee_image.ee.ImageCollection"),
-        patch("ipygee.ee_image.xarray.open_dataset", return_value=dataset) as reader,
-    ):
+    with ExitStack() as stack:
+        stack.enter_context(patch("ipygee.ee_image.helpers.fit_geometry", return_value=grid))
+        stack.enter_context(patch("ipygee.ee_image.ee.ImageCollection"))
+        reader = stack.enter_context(patch("ipygee.ee_image.xarray.open_dataset", return_value=dataset))
         yield values[0], reader
 
 

@@ -5,14 +5,14 @@ Usage
 
 .. grid:: 1 2 3 3
 
-	.. grid-item::
+    .. grid-item::
 
-		.. card:: :icon:`fa-solid fa-chart-simple` Plotting
-			:link: usage/plot/index.html
+        .. card:: :icon:`fa-solid fa-chart-simple` Plotting
+            :link: usage/plot/index.html
 
-			Explore FeatureCollections, Images, and ImageCollections with interactive Bokeh charts.
+            Explore FeatureCollections, Images, and ImageCollections with interactive Bokeh charts.
 
 .. toctree::
-	:hidden:
+    :hidden:
 
-	usage/plot/index
+    usage/plot/index
