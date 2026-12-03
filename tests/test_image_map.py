@@ -30,10 +30,9 @@ class Region:
 def raster():
     """Mock the Earth Engine transport while retaining real Xarray arrays."""
     values = np.array([[[0.0, 1.0, 2.0], [3.0, 4.0, np.nan]]])
-    dataset = xr.Dataset({
-        band: (("time", "height", "width"), values.copy())
-        for band in ["red", "green", "blue"]
-    })
+    dataset = xr.Dataset(
+        {band: (("time", "height", "width"), values.copy()) for band in ["red", "green", "blue"]}
+    )
     grid = {"crs_transform": (1, 0, 0, 0, -1, 2), "shape_2d": (3, 2)}
     with (
         patch("ipygee.ee_image.helpers.fit_geometry", return_value=grid),
@@ -49,9 +48,7 @@ def test_single_band_map(raster):
 
     values, reader = raster
     chart = figure()
-    result = ImageAccessor(Mock()).plot(
-        ["red"], Region(), figure=chart, min_value=-1, max_value=5
-    )
+    result = ImageAccessor(Mock()).plot(["red"], Region(), figure=chart, min_value=-1, max_value=5)
     assert result is chart
     renderer = chart.renderers[0]
     np.testing.assert_equal(renderer.data_source.data["image"][0], np.flipud(values))
@@ -84,9 +81,7 @@ def test_vector_overlay(raster):
     collection = Mock()
     with patch("ipygee.ee_image.FeatureCollectionAccessor.plot") as overlay:
         chart = ImageAccessor(Mock()).plot(["red"], Region(), fc=collection, color="teal")
-    overlay.assert_called_once_with(
-        figure=chart, boundaries=True, crs="EPSG:4326", color="teal"
-    )
+    overlay.assert_called_once_with(figure=chart, boundaries=True, crs="EPSG:4326", color="teal")
 
 
 def test_invalid_band_count():

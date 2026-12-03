@@ -5,13 +5,12 @@ from __future__ import annotations
 import json
 
 import ee
-import ipygee  # noqa: F401
-from bokeh.models import GeoJSONDataSource, TileRenderer, WMTSTileSource
+from bokeh.models import GeoJSONDataSource, TileRenderer
 from bokeh.models.glyphs import ImageURL, Patches
 from bokeh.plotting import figure
 
+import ipygee  # noqa: F401
 from ipygee.ee_image import ImageAccessor
-
 
 FEATURE_COLLECTION = {
     "type": "FeatureCollection",
@@ -179,8 +178,7 @@ def test_image_plot_uses_ee_tile_layer_when_tiles_true():
     )
 
     ee_tiles = [
-        r for r in chart.renderers
-        if isinstance(r, TileRenderer) and "earthengine" in r.tile_source.url
+        r for r in chart.renderers if isinstance(r, TileRenderer) and "earthengine" in r.tile_source.url
     ]
     assert len(ee_tiles) == 1
     assert "{X}" in ee_tiles[0].tile_source.url and "{Y}" in ee_tiles[0].tile_source.url
@@ -252,7 +250,10 @@ def _install_fc_tile_mock(monkeypatch):
 
     def _bounds_getInfo(self):
         # Two-triangle polygon spanning roughly ±0.1° for a small mercator extent.
-        return {"type": "Polygon", "coordinates": [[[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, -0.1]]]}
+        return {
+            "type": "Polygon",
+            "coordinates": [[[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, -0.1]]],
+        }
 
     class _BoundsProxy:
         def getInfo(self_inner):
@@ -283,7 +284,10 @@ def test_feature_collection_plot_uses_ee_tile_layer_when_tiles_true(monkeypatch)
     assert fake_image.paint_calls and fake_image.paint_calls[0]["color"] == 1
     assert fake_image.vis == {"palette": ["333333"]}
     # No client-side GeoJSON was fetched.
-    assert not any(hasattr(r, "data_source") and isinstance(r.data_source, GeoJSONDataSource) for r in chart.renderers)
+    assert not any(
+        hasattr(r, "data_source") and isinstance(r.data_source, GeoJSONDataSource)
+        for r in chart.renderers
+    )
 
 
 def test_feature_collection_plot_ee_tiles_color_by_property(monkeypatch):

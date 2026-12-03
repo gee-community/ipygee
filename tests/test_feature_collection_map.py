@@ -15,17 +15,21 @@ class Collection:
 
     def getInfo(self):
         """Return a fresh polygon collection."""
-        return copy.deepcopy({
-            "type": "FeatureCollection",
-            "features": [{
-                "type": "Feature",
-                "properties": {"system:index": "0", "value": 2, "zone": "forest"},
-                "geometry": {
-                    "type": "Polygon",
-                    "coordinates": [[[-1, 0], [0, 0], [0, 1], [-1, 0]]],
-                },
-            }],
-        })
+        return copy.deepcopy(
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {"system:index": "0", "value": 2, "zone": "forest"},
+                        "geometry": {
+                            "type": "Polygon",
+                            "coordinates": [[[-1, 0], [0, 0], [0, 1], [-1, 0]]],
+                        },
+                    }
+                ],
+            }
+        )
 
 
 def test_property_map():
@@ -46,9 +50,7 @@ def test_default_property():
 
 def test_projected_boundaries():
     """Render projected outlines without a property color scale."""
-    chart = FeatureCollectionAccessor(Collection()).plot(
-        boundaries=True, crs="EPSG:3857", color="k"
-    )
+    chart = FeatureCollectionAccessor(Collection()).plot(boundaries=True, crs="EPSG:3857", color="k")
     renderer = chart.renderers[0]
     assert renderer.glyph.fill_alpha == 0
     assert renderer.glyph.line_color == "#000000"
@@ -61,5 +63,5 @@ def test_projected_boundaries():
 def test_categorical_property():
     """Support categorical properties as geetools does."""
     chart = FeatureCollectionAccessor(Collection()).plot(property="zone")
-    assert list(chart.select(type=CategoricalColorMapper))[0].factors == ["forest"]
+    assert next(iter(chart.select(type=CategoricalColorMapper))).factors == ["forest"]
     assert json_item(chart)

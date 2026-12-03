@@ -62,9 +62,7 @@ class FeatureCollectionAccessor:
             names.sort(key=lambda name: (name.startswith("system:"), name))
             property = names[0]
         if figure is None:
-            figure = plotting.figure(
-                match_aspect=True, tools="pan,wheel_zoom,box_zoom,reset,save"
-            )
+            figure = plotting.figure(match_aspect=True, tools="pan,wheel_zoom,box_zoom,reset,save")
         projected = not frame.crs.is_geographic
         figure.xaxis.axis_label = "Easting" if projected else "Longitude"
         figure.yaxis.axis_label = "Northing" if projected else "Latitude"
@@ -90,23 +88,30 @@ class FeatureCollectionAccessor:
             subset = frame[frame.geom_type.isin([geometry_type, f"Multi{geometry_type}"])]
             if subset.empty:
                 continue
-            geometry_source = source if len(subset) == len(frame) else GeoJSONDataSource(
-                geojson=subset.to_json()
+            geometry_source = (
+                source if len(subset) == len(frame) else GeoJSONDataSource(geojson=subset.to_json())
             )
             if glyph == "multi_line":
                 renderer = figure.multi_line(
-                    "xs", "ys", source=geometry_source,
+                    "xs",
+                    "ys",
+                    source=geometry_source,
                     line_color=to_hex(color) if boundaries else fill_color,
                 )
             else:
                 coordinates = ("x", "y") if glyph == "scatter" else ("xs", "ys")
                 renderer = getattr(figure, glyph)(
-                    *coordinates, source=geometry_source, fill_color=fill_color,
-                    fill_alpha=0 if boundaries else 1, line_color=to_hex(color),
+                    *coordinates,
+                    source=geometry_source,
+                    fill_color=fill_color,
+                    fill_alpha=0 if boundaries else 1,
+                    line_color=to_hex(color),
                 )
             renderers.append(renderer)
         if property and not boundaries:
-            figure.add_tools(HoverTool(tooltips=[(property, "@{" + property + "}")], renderers=renderers))
+            figure.add_tools(
+                HoverTool(tooltips=[(property, "@{" + property + "}")], renderers=renderers)
+            )
         if isinstance(mapper, LinearColorMapper):
             figure.add_layout(ColorBar(color_mapper=mapper, title=property), "right")
         return figure

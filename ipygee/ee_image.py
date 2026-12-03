@@ -81,13 +81,13 @@ class ImageAccessor:
         x_scale, _, x_origin, _, y_scale, y_origin = grid["crs_transform"]
         width, height = grid["shape_2d"]
         extent = dict(
-            x=x_origin, y=y_origin + y_scale * height,
-            dw=x_scale * width, dh=-y_scale * height,
+            x=x_origin,
+            y=y_origin + y_scale * height,
+            dw=x_scale * width,
+            dh=-y_scale * height,
         )
         if figure is None:
-            figure = plotting.figure(
-                match_aspect=True, tools="pan,wheel_zoom,box_zoom,reset,save"
-            )
+            figure = plotting.figure(match_aspect=True, tools="pan,wheel_zoom,box_zoom,reset,save")
         geographic = CRS(crs).is_geographic
         figure.xaxis.axis_label = "Longitude" if geographic else "Easting"
         figure.yaxis.axis_label = "Latitude" if geographic else "Northing"
@@ -121,9 +121,7 @@ class ImageAccessor:
             )
             figure.image_rgba(image=[np.flipud(packed)], **extent)
         if fc is not None:
-            FeatureCollectionAccessor(fc).plot(
-                figure=figure, boundaries=True, crs=crs, color=color
-            )
+            FeatureCollectionAccessor(fc).plot(figure=figure, boundaries=True, crs=crs, color=color)
         return figure
 
     def plot_by_regions(
