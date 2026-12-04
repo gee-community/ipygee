@@ -27,8 +27,7 @@ class Map(ipl.Map, HasSideCar):
 
     def __init__(
         self,
-        basemaps: Sequence[str] | None = None,
-        gee: bool = True,
+        basemaps: list[str] | None = None,
         fullscreen: bool = False,
         **kwargs: Any,
     ) -> None:
@@ -40,7 +39,6 @@ class Map(ipl.Map, HasSideCar):
         kwargs.setdefault("scroll_wheel_zoom", True)
         supplied_layers = list(kwargs.pop("layers", ()))
         super().__init__(**kwargs)
-        self.gee = gee
         self._closed = False
         self._layer_keys: dict[str, ipl.Layer] = {}
 
@@ -97,8 +95,6 @@ class Map(ipl.Map, HasSideCar):
         **kwargs: Any,
     ) -> EELayer:
         """Render an Earth Engine image or vector object as map tiles."""
-        if not self.gee:
-            raise RuntimeError("Earth Engine map support is disabled for this Map")
         if not 0 <= opacity <= 1:
             raise ValueError("opacity must be between 0 and 1")
         if isinstance(ee_object, ee.ImageCollection):
