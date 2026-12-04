@@ -47,10 +47,6 @@ content-type = "text/x-rst"
 Homepage = "https://github.com/gee-community/ipygee"
 
 [project.optional-dependencies]
-map-raster = [
-  "localtileserver>=1.0.0",
-  "rasterio",
-]
 test = [
   "pytest",
   "pytest-cov",

@@ -15,13 +15,10 @@ must be initialized in the notebook before adding Earth Engine layers:
 	from ipygee import Map
 
 	ee.Initialize(project="your-earth-engine-project")
-	m = Map(basemaps=["SATELLITE"], draw_control=True)
+	m = Map(basemaps=["SATELLITE"])
 	m.add_ee_layer(
 		ee.Image("USGS/SRTMGL1_003"),
 		{"min": 0, "max": 4000, "palette": ["006633", "ffffcc", "cc3300"]},
 		name="Elevation",
 	)
 	m
-
-The map also accepts local raster paths with ``m.add_raster("path/to/image.tif")``.
-Install the optional raster dependencies with ``pip install ipygee[map-raster]``.

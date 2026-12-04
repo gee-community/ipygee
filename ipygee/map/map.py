@@ -2,17 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
-import html
-import importlib
 import math
 from collections.abc import Sequence
-from pathlib import Path
 from typing import Any
 
 import ee
 import ipyleaflet as ipl
-import ipywidgets as widgets
 
 from ..sidecar import HasSideCar
 from .basemaps import make_basemap
@@ -22,7 +17,7 @@ from .visualization import select_viz_params
 
 
 class Map(ipl.Map, HasSideCar):
-    """Interactive notebook map for Earth Engine and local geospatial data.
+    """Interactive notebook map for Earth Engine layers.
 
     The map does not initialize Earth Engine or authenticate implicitly. Call
     ``ee.Initialize(...)`` in the notebook before adding Earth Engine layers.
@@ -136,124 +131,6 @@ class Map(ipl.Map, HasSideCar):
         if autocenter:
             self.zoom_ee_object(ee_object)
         return layer
-
-    def add_raster(
-        self,
-        image: str | Path,
-        bands: int | Sequence[int] | None = None,
-        layer_name: str = "",
-        colormap: Any = "viridis",
-        opacity: float = 1.0,
-        fit_bounds: bool = True,
-        key: str = "",
-        vmin: float | None = None,
-        vmax: float | None = None,
-        nodata: float | None = None,
-        **kwargs: Any,
-    ) -> ipl.TileLayer:
-        """Serve a local raster as tiles using the optional local-raster stack."""
-        raster_path = Path(image)
-        if not raster_path.is_file():
-            raise FileNotFoundError(raster_path)
-        if not 0 <= opacity <= 1:
-            raise ValueError("opacity must be between 0 and 1")
-
-        try:
-            rasterio = importlib.import_module("rasterio")
-            localtileserver = importlib.import_module("localtileserver")
-        except ImportError as error:
-            raise ImportError("Local raster maps require ipygee[map-raster]") from error
-
-        with rasterio.open(raster_path) as dataset:
-            bounds = dataset.bounds
-            crs = dataset.crs
-            count = dataset.count
-        if crs is None:
-            raise ValueError(f"Raster has no coordinate reference system: {raster_path}")
-        if crs.to_epsg() != 4326:
-            from pyproj import Transformer
-
-            transformer = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
-            west, south = transformer.transform(bounds.left, bounds.bottom)
-            east, north = transformer.transform(bounds.right, bounds.top)
-        else:
-            west, south, east, north = bounds.left, bounds.bottom, bounds.right, bounds.top
-
-        indexes = [bands] if isinstance(bands, int) else list(bands or ())
-        if not indexes:
-            indexes = [3, 2, 1] if count >= 3 else [1]
-        client = localtileserver.TileClient(str(raster_path))
-        layer = localtileserver.get_leaflet_tile_layer(
-            client,
-            name=layer_name or raster_path.name,
-            indexes=indexes,
-            colormap=colormap if len(indexes) == 1 else None,
-            vmin=vmin,
-            vmax=vmax,
-            nodata=nodata,
-            opacity=opacity,
-            max_zoom=22,
-            **kwargs,
-        )
-        layer.raster = str(raster_path)
-        self.add_layer(layer, key=key)
-        if fit_bounds:
-            self.zoom_bounds((west, south, east, north))
-        return layer
-
-    async def add_raster_async(self, *args: Any, **kwargs: Any) -> ipl.TileLayer:
-        """Add a local raster without blocking the notebook event loop."""
-        return await asyncio.to_thread(self.add_raster, *args, **kwargs)
-
-    def add_legend(
-        self,
-        legend_dict: dict[str, str],
-        title: str = "Legend",
-        position: str = "bottomright",
-    ) -> ipl.WidgetControl:
-        """Add a compact HTML legend control to the map."""
-        rows = "".join(
-            "<div style='display:flex;align-items:center;gap:6px'>"
-            f"<span style='background:{html.escape(color)};width:12px;height:12px;display:inline-block'></span>"
-            f"{html.escape(label)}</div>"
-            for label, color in legend_dict.items()
-        )
-        content = widgets.HTML(
-            value=(
-                "<div style='background:white;padding:8px 10px;color:#222'>"
-                f"<strong>{html.escape(title)}</strong>{rows}</div>"
-            )
-        )
-        control = ipl.WidgetControl(widget=content, position=position)
-        self.add(control)
-        return control
-
-    def add_colorbar(
-        self,
-        colors: Sequence[str],
-        vmin: float = 0,
-        vmax: float = 1,
-        title: str = "",
-        position: str = "bottomright",
-    ) -> ipl.WidgetControl:
-        """Add a simple continuous or categorical colorbar control."""
-        if not colors:
-            raise ValueError("colors must contain at least one color")
-        stops = ", ".join(
-            f"{html.escape(color)} {index / max(len(colors) - 1, 1) * 100:.1f}%"
-            for index, color in enumerate(colors)
-        )
-        bar = (
-            "<div style='height:12px;width:180px;background:linear-gradient(to right, "
-            f"{stops})'></div><div style='display:flex;justify-content:space-between'>"
-            f"<span>{vmin:g}</span><span>{vmax:g}</span></div>"
-        )
-        content = widgets.HTML(
-            value=f"<div style='background:white;padding:8px;color:#222'>{html.escape(title)}{bar}</div>"
-        )
-        control = ipl.WidgetControl(widget=content, position=position)
-        self.add(control)
-        return control
 
     def find_layer(
         self,
