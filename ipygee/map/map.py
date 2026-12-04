@@ -35,7 +35,6 @@ class Map(ipl.Map, HasSideCar):
         basemaps: Sequence[str] | None = None,
         gee: bool = True,
         fullscreen: bool = False,
-        draw_control: bool = False,
         **kwargs: Any,
     ) -> None:
         """Create a map and install its standard navigation controls."""
@@ -66,9 +65,6 @@ class Map(ipl.Map, HasSideCar):
         self.add(ipl.ScaleControl(position="bottomleft", imperial=False))
         if fullscreen:
             self.add(ipl.FullScreenControl(position="topright"))
-        self.dc = ipl.DrawControl()
-        if draw_control:
-            self.add(self.dc)
 
     def add_basemap(self, basemap: str) -> ipl.TileLayer:
         """Add a built-in basemap layer and return it."""
@@ -337,18 +333,6 @@ class Map(ipl.Map, HasSideCar):
         """Return the approximate Web Mercator resolution in meters per pixel."""
         latitude = math.radians(self.center[0])
         return 156543.04 * math.cos(latitude) / (2**self.zoom)
-
-    def show_dc(self) -> Map:
-        """Attach the map's drawing control if it is hidden."""
-        if self.dc not in self.controls:
-            self.add(self.dc)
-        return self
-
-    def hide_dc(self) -> Map:
-        """Remove the map's drawing control."""
-        if self.dc in self.controls:
-            self.remove(self.dc)
-        return self
 
     setCenter = set_center
     centerObject = zoom_ee_object
