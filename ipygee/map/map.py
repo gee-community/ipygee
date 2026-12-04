@@ -7,12 +7,15 @@ from typing import Any
 
 import ee
 import ipyleaflet as ipl
+from pyproj import Transformer
 
 from ..sidecar import HasSideCar
 from .basemaps import make_basemap
-from .bounds import compute_center, compute_zoom_for_bounds
 from .layer import EELayer
 from .visualization import select_viz_params
+
+_EARTH_CIRCUMFERENCE = 2 * math.pi * 6_378_137
+_TILE_SIZE = 256
 
 
 class Map(ipl.Map, HasSideCar):
@@ -268,12 +271,30 @@ class Map(ipl.Map, HasSideCar):
         Returns:
             This map instance, allowing the call to be chained.
         """
-        self.center = compute_center(bounds)
-        self.zoom = compute_zoom_for_bounds(
-            bounds,
-            min_zoom=int(self.min_zoom or 0),
-            max_zoom=int(self.max_zoom or 24),
-        )
+        # Set the map center to the midpoint of the southwest and northeast corners.
+        (south, west), (north, east) = bounds
+        self.center = ((south + north) / 2, (west + east) / 2)
+
+        # Project the geographic corners to Web Mercator so their spans are in meters.
+        transformer = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True)
+        min_x, min_y = transformer.transform(west, south)
+        max_x, max_y = transformer.transform(east, north)
+        span_x = abs(max_x - min_x)
+        span_y = abs(max_y - min_y)
+
+        # Read the map's zoom limits, using Leaflet-compatible fallbacks if unset.
+        min_zoom = int(self.min_zoom or 0)
+        max_zoom = int(self.max_zoom or 24)
+
+        # A point extent has no span to fit, so use the highest allowed zoom.
+        if span_x == 0 and span_y == 0:
+            self.zoom = max_zoom
+        else:
+            # Find the required ground resolution, then convert it to a tile zoom level.
+            resolution = max(span_x / 1024, span_y / 576)
+            zoom = math.floor(math.log2(_EARTH_CIRCUMFERENCE / (_TILE_SIZE * resolution)))
+            # Keep the computed zoom within the map's configured limits.
+            self.zoom = min(max(zoom, min_zoom), max_zoom)
 
         return self
 
