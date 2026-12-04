@@ -23,7 +23,7 @@ class Map(ipl.Map, HasSideCar):
 
     def __init__(
         self,
-        basemaps: list[str] = ["OpenStreetMap"],
+        basemaps: list[str] = ["OPENSTREETMAP"],
         center: tuple[float, float] = (0, 0),
         zoom: int = 3,
         min_zoom: int = 3,
@@ -57,6 +57,7 @@ class Map(ipl.Map, HasSideCar):
             min_zoom=min_zoom,
             max_zoom=max_zoom,
             scroll_wheel_zoom=scroll_wheel_zoom,
+            layers=[],
         )
 
         # initialize the dictionary to keep track of added layers by key

@@ -5,7 +5,7 @@ from __future__ import annotations
 from ipyleaflet import TileLayer
 
 BASEMAPS: dict[str, dict[str, str]] = {
-    "OpenStreetMap": {
+    "OPENSTREETMAP": {
         "url": "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
         "attribution": "© OpenStreetMap contributors",
     },
@@ -34,6 +34,7 @@ BASEMAPS: dict[str, dict[str, str]] = {
         "attribution": "Imagery © Google",
     },
 }
+"""List of supported basemap names of the built-in basemaps. Users can still add custom ones if needed."""
 
 
 def make_basemap(name: str) -> TileLayer:
