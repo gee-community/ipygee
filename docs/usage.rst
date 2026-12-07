@@ -22,7 +22,7 @@ visualization modes, stored presets, and viewport controls.
 Plotting
 --------
 
-The plotting API uses Matplotlib to visualize Earth Engine images,
-ImageCollections, and FeatureCollections as charts and static maps. The
+The plotting API uses `Bokeh <https://bokeh.org/>`_ by default for charts from Earth Engine images,
+ImageCollections, and FeatureCollections. The
 :doc:`plotting guide <usage/plot/index>` links to examples for each supported
 Earth Engine object type.
