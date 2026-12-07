@@ -8,3 +8,4 @@ __email__ = "pierrick.rambaud49@gmail.com"
 from .ee_feature_collection import FeatureCollectionAccessor
 from .ee_image import ImageAccessor
 from .ee_image_collection import ImageCollectionAccessor
+from .map import Map

@@ -25,6 +25,7 @@ extensions = [
     "autoapi.extension",
     "jupyter_sphinx",
     "myst_nb",
+    "sphinxcontrib.icon",
 ]
 exclude_patterns = ["**.ipynb_checkpoints", "_build/**"]
 templates_path = ["_template"]

@@ -24,10 +24,11 @@ dependencies = [
   "deprecated>=1.2.14",
   "earthengine-api",
   "geetools",
+  "ipyleaflet>=0.18",
   "ipyvuetify",
   "natsort",
+  "pyproj",
   "sidecar",
-  "geemap[core]",
   "geopandas",
   "bokeh",
   "jupyter_bokeh",
@@ -68,6 +69,8 @@ doc = [
   "myst-nb",
   "sphinx-icon",
   "httplib2",
+  "myst-nb",
+  "sphinx-icon",
 ]
 
 [tool.hatch.build.targets.wheel]
