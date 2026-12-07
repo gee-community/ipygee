@@ -30,6 +30,7 @@ dependencies = [
   "sidecar",
   "bokeh",
   "jupyter_bokeh",
+  "geetools",
 ]
 
 [[project.authors]]
