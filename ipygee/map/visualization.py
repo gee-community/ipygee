@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+from itertools import pairwise
 from typing import Any
 
 import ee
@@ -360,7 +361,7 @@ def _interval_image(image: ee.Image, params: dict[str, Any]) -> ee.Image:
         or not palette
         or len(breaks) != len(palette) + 1
         or any(not isinstance(value, (int, float)) for value in breaks)
-        or any(right <= left for left, right in zip(breaks, breaks[1:]))
+        or any(right <= left for left, right in pairwise(breaks))
         or any(re.fullmatch(r"#?[0-9a-fA-F]{6}", str(color)) is None for color in palette)
     ):
         raise ValueError("Intervals require one band, increasing breaks, and one hex color per interval")
@@ -467,7 +468,7 @@ def _style_feature_collection(
             not isinstance(breaks, list)
             or len(breaks) != len(palette) + 1
             or any(not isinstance(value, (int, float)) for value in breaks)
-            or any(right <= left for left, right in zip(breaks, breaks[1:]))
+            or any(right <= left for left, right in pairwise(breaks))
         ):
             raise ValueError("Intervals require increasing breaks and one color per interval")
         colors = [color.lstrip("#") for color in palette]
@@ -525,7 +526,7 @@ def _style_property_collection(
             index = value_list.indexOf(value)  # type: ignore[union-attr]
         else:
             index = ee.Number(-1)
-            for offset, (lower, upper) in enumerate(zip(breaks, breaks[1:])):
+            for offset, (lower, upper) in enumerate(pairwise(breaks)):
                 in_interval = number.gte(lower).And(number.lt(upper))
                 index = ee.Number(ee.Algorithms.If(in_interval, offset, index))
 
