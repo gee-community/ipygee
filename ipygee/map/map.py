@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import itertools
 import math
-from typing import Any
+from typing import Any, Iterator
 
 import ee
 import ipyleaflet as ipl
@@ -23,6 +24,12 @@ class Map(ipl.Map, HasSideCar):
 
     sidecar_title = "Map"
     """Title used when the map is sidecarred in jupyterlab"""
+
+    _layer_counter: Iterator[int]
+    """Counter for generating unique layer names."""
+
+    _layer_keys: dict[str, ipl.Layer]
+    """Dictionary to keep track of added layers by key."""
 
     def __init__(
         self,
@@ -66,6 +73,7 @@ class Map(ipl.Map, HasSideCar):
         # initialize the dictionary to keep track of added layers by key
         # this allows for easy removal or updating of layers later
         self._layer_keys: dict[str, ipl.Layer] = {}
+        self._layer_counter = itertools.count()
 
         # add the required basemaps
         for basemap in basemaps:
@@ -150,7 +158,8 @@ class Map(ipl.Map, HasSideCar):
         # key matches
         map_id = render_image.getMapId(params)
         tile_url = map_id["tile_fetcher"].url_format
-        layer_name = name or f"Layer {len(self.layers)}"
+        next_id = next(c for c in self._layer_counter if f"Layer {c}" not in self._layer_keys)
+        layer_name = name or f"Layer {next_id}"
         layer = EELayer(
             ee_object,
             url=tile_url,
