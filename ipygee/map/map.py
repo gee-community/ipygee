@@ -171,7 +171,7 @@ class Map(ipl.Map, HasSideCar):
         )
         layer_key = key or layer_name
         if layer_key in self._layer_keys:
-            self.remove_layer(layer_key)
+            self.remove_layer(layer_key, none_ok=True)
         self._layer_keys[layer_key] = layer
         self.add(layer)
         if autocenter:
@@ -244,6 +244,11 @@ class Map(ipl.Map, HasSideCar):
         # remove the identified layer from the map
         layer = self.find_layer(key, none_ok=none_ok)
         if layer is None:
+            return
+        if layer not in self.layers:
+            for layer_key, value in list(self._layer_keys.items()):
+                if value is layer:
+                    del self._layer_keys[layer_key]
             return
         self.remove(layer)
 
