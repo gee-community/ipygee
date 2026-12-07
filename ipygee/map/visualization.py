@@ -32,7 +32,7 @@ def get_viz_params(image: ee.ComputedObject) -> dict[str, dict[str, Any]]:
         parsed into lists, numeric fields into floats, and ``inverted`` into
         booleans. Returns an empty dictionary when no presets are present.
     """
-    properties = image.toDictionary().getInfo()
+    properties = image.toDictionary(image.propertyNames()).getInfo()
     parsed = _parse_viz_properties(properties)
     if parsed or not isinstance(image, ee.Image):
         return parsed
