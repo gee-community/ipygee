@@ -522,7 +522,7 @@ def _style_property_collection(
                 .min(255)
             )
         elif render_type == "categorical":
-            index = value_list.indexOf(value)
+            index = value_list.indexOf(value)  # type: ignore[union-attr]
         else:
             index = ee.Number(-1)
             for offset, (lower, upper) in enumerate(zip(breaks, breaks[1:])):

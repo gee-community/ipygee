@@ -321,7 +321,7 @@ class Map(ipl.Map, HasSideCar):
             This map instance, allowing the call to be chained.
         """
         west, south, east, north = bounds
-        self.fit_bounds(((south, west), (north, east)))
+        self.fit_bounds([[south, west], [north, east]])
         self.zoom = max(self.min_zoom, self.zoom - zoom_out)
         return self
 
@@ -341,7 +341,7 @@ class Map(ipl.Map, HasSideCar):
         longitudes = [point[0] for point in coordinates]
         latitudes = [point[1] for point in coordinates]
         return self.zoom_bounds(
-            (min(longitudes), min(latitudes), max(longitudes), max(latitudes)), zoom_out
+            [min(longitudes), min(latitudes), max(longitudes), max(latitudes)], zoom_out
         )
 
     def set_center(self, lon: float, lat: float, zoom: int | None = None) -> None:
