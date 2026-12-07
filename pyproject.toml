@@ -23,12 +23,14 @@ requires-python = ">=3.8"
 dependencies = [
   "deprecated>=1.2.14",
   "earthengine-api",
+  "ipyleaflet>=0.18",
   "ipyvuetify",
   "natsort",
+  "pyproj",
   "sidecar",
-  "geemap[core]",
   "bokeh",
   "jupyter_bokeh",
+  "geetools",
 ]
 
 [[project.authors]]
@@ -61,6 +63,8 @@ doc = [
   "sphinx-autoapi",
   "jupyter-sphinx",
   "httplib2",
+  "myst-nb",
+  "sphinx-icon",
 ]
 
 [tool.hatch.build.targets.wheel]
