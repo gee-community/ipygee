@@ -62,6 +62,8 @@ doc = [
   "sphinx-autoapi",
   "jupyter-sphinx",
   "httplib2",
+  "myst-nb",
+  "sphinx-icon",
 ]
 
 [tool.hatch.build.targets.wheel]

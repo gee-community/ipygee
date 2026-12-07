@@ -12,7 +12,7 @@ from pyproj import Transformer
 from ..sidecar import HasSideCar
 from .basemaps import make_basemap
 from .layer import EELayer
-from .visualization import select_viz_params
+from .visualization import resolve_layer_visualization
 
 _EARTH_CIRCUMFERENCE = 2 * math.pi * 6_378_137
 _TILE_SIZE = 256
@@ -126,28 +126,33 @@ class Map(ipl.Map, HasSideCar):
         # the final displayed information can only be an image so we sanitize the
         # rendering of EE objects by forcing their final types to images.
         if isinstance(ee_object, ee.ImageCollection):
+            source = ee_object
             image = ee_object.mosaic()
         elif isinstance(ee_object, ee.Image):
+            source = ee_object
             image = ee_object
-        elif isinstance(ee_object, (ee.Geometry, ee.Feature, ee.FeatureCollection)):
-            color = (vis_params or {}).get("color", "#3388ff")
-            image = ee.Image().byte().paint(ee_object, 1, (vis_params or {}).get("width", 2))
-            vis_params = {**(vis_params or {}), "palette": [color]}
-            vis_params.pop("color", None)
+        elif isinstance(ee_object, ee.Geometry):
+            source = ee.FeatureCollection([ee.Feature(ee_object)])
+            image = None
+        elif isinstance(ee_object, ee.Feature):
+            source = ee.FeatureCollection([ee_object])
+            image = None
+        elif isinstance(ee_object, ee.FeatureCollection):
+            source = ee_object
+            image = None
         else:
             raise TypeError("ee_object must be an Earth Engine image, collection, or vector")
 
-        # viz params require extra manipulation in many cases so we use a helper
-        # function to select them before creating the map_id.
-        params = select_viz_params(image, vis_params, viz_name)
+        # Resolve direct parameters or stored presets into an EE render image and map parameters.
+        render_image, params = resolve_layer_visualization(source, image, vis_params, viz_name)
 
         # finally we add the layer to the map or replace an existing one if the
         # key matches
-        map_id = image.getMapId(params)
+        map_id = render_image.getMapId(params)
         tile_url = map_id["tile_fetcher"].url_format
         layer_name = name or f"Layer {len(self.layers)}"
         layer = EELayer(
-            image,
+            ee_object,
             url=tile_url,
             name=layer_name,
             attribution="Google Earth Engine",
